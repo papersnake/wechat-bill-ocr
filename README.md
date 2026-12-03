@@ -29,15 +29,21 @@
 
 按菜单选择「最近 N 个月 / 今天 / 最近 7 天」即可，结果会自动保存在 `output` 文件夹。
 
-首次运行会自动安装依赖，可能需要几分钟。
+首次运行会自动安装依赖，可能需要几分钟。一键脚本会优先用 `uv sync` 按仓库里的 `uv.lock` 精确安装依赖；没有 uv 时回退到 `pip`。
 
 ---
 
 ## 命令行安装（可选）
 
 ```bash
+# 推荐：按 uv.lock 安装/同步到项目 .venv
+uv sync
+
+# 没有 uv 时也可以
 pip install -e .
 ```
+
+依赖版本由 `uv.lock` 锁定。若修改了 `pyproject.toml` 的依赖，请运行 `uv lock` 更新锁文件并提交。
 
 首次运行 RapidOCR 会自动下载模型。
 
@@ -124,8 +130,8 @@ src/wechat_bill/
 ## 测试
 
 ```bash
-pip install -e ".[dev]"
-pytest
+uv sync --extra dev
+uv run pytest
 ```
 
 ## 注意事项
