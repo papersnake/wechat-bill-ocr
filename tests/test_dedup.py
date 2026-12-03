@@ -62,6 +62,17 @@ def test_rows_with_only_an_amount_pair_with_each_other():
     assert not same_record(a, make("", "", -8.88))
 
 
+def test_truncated_description_still_dedups_a_missing_time_row():
+    """回归：同一行在相邻两屏被 OCR 读成差一个字，且其中一屏没读到时间，不能重复记账。"""
+    bottom = make("深圳市顺易通信息科技有限公.", "", -6.0)
+    full = make("深圳市顺易通信息科技有限公..", "12月3日03:59", -6.0)
+    assert same_record(bottom, full)
+    assert match_overlap([full], [bottom]) == [bottom]
+    # 短描述/毫不相干的描述仍不能配到一起
+    assert not same_record(make("美团", "", -6.0), full)
+    assert not same_record(make("兰州拉面", "", -6.0), full)
+
+
 def test_rows_without_time_match_only_when_descriptions_agree():
     a = make("美团外卖", "11月2日12:00", -25.5)
     assert same_record(a, make("美团外卖", "", -25.5))

@@ -32,3 +32,5 @@ no_new_threshold = 2
 dir = "output"
 # 调试时设为 true，会保存每屏截图
 save_screenshots = false
+# 生成后用系统默认程序打开 CSV（也可用命令行 --no-open 临时关闭）
+open_csv = true

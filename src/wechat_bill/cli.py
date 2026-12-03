@@ -10,7 +10,7 @@ from rich.console import Console
 from wechat_bill import __version__
 from wechat_bill.collector import collect_bills
 from wechat_bill.config import Settings
-from wechat_bill.export import save_results, summarize
+from wechat_bill.export import open_file, save_results, summarize
 
 app = typer.Typer(
     name="wechat-bill",
@@ -79,6 +79,7 @@ def main(
     max_scrolls: Optional[int] = typer.Option(None, "--max-scrolls", help="最大滚动次数"),
     config: Optional[Path] = typer.Option(None, "--config", "-c", help="配置文件路径"),
     save_screenshots: bool = typer.Option(False, "--save-screenshots", help="保存每屏截图"),
+    no_open: bool = typer.Option(False, "--no-open", help="生成后不自动打开 CSV 文件"),
     version: bool = typer.Option(False, "--version", "-V", help="显示版本"),
 ):
     """自动抓取微信账单并导出 CSV/JSON。"""
@@ -121,7 +122,10 @@ def main(
         raise typer.Exit(1)
 
     summary = summarize(records)
-    save_results(records, summary, settings.output.dir)
+    _, csv_path = save_results(records, summary, settings.output.dir)
+
+    if settings.output.open_csv and not no_open:
+        open_file(csv_path)
 
 
 if __name__ == "__main__":

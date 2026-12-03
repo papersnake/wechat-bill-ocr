@@ -138,6 +138,15 @@ def collect_bills(
                     console.print(
                         f"  [green]+[/] {r.desc} | {sign}{r.amount:.2f} | {r.time_str}"
                     )
+                elif matched.flags and not r.flags:
+                    # 旧行缺时间/描述，新行是同一笔且更完整：用新行替换，
+                    # 否则最终 CSV 会留下本可补全的「警告」行和截断的描述。
+                    r.source_screen = matched.source_screen
+                    for idx, old in enumerate(all_records):
+                        if old is matched:
+                            all_records[idx] = r
+                            break
+                    kept.append(r)
                 else:
                     kept.append(matched)
 
@@ -150,13 +159,9 @@ def collect_bills(
                 console.print("[yellow]已超出指定日期范围，停止[/]")
                 break
 
-            # 月份提前停止
-            if start_date and current_ym:
-                cy, cm = current_ym
-                if date(cy, cm, 1) < date(start_date.year, start_date.month, 1):
-                    console.print("[yellow]当前月份已早于开始日期范围，停止[/]")
-                    break
-
+            # 不再按"屏幕上的月份标题"提前停止：滚动过程中较旧的月份标题会先出现在
+            # 屏幕下方，而它上方的行仍属于较新的月份。是否越界一律以记录自身的日期
+            # 为准（上面的 early_stop），避免把范围内的交易漏掉。
             if new_count == 0:
                 no_new_count += 1
                 if no_new_count >= cfg.no_new_threshold:

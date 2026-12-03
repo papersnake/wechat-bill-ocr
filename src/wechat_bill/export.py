@@ -2,6 +2,9 @@ from __future__ import annotations
 
 import csv
 import json
+import os
+import subprocess
+import sys
 from collections import defaultdict
 from datetime import datetime
 from pathlib import Path
@@ -113,3 +116,23 @@ def save_results(
 
     console.print(f"\n[green]结果已保存：[/]\n  {json_path}\n  {csv_path}")
     return json_path, csv_path
+
+
+def open_file(path: str | Path) -> bool:
+    """用系统默认程序打开文件（Windows 用关联程序 / macOS open / Linux xdg-open）。
+
+    打不开（无图形界面、没有关联程序等）时只提示，不影响导出结果。
+    """
+    target = str(path)
+    try:
+        if sys.platform == "win32":
+            os.startfile(target)  # type: ignore[attr-defined]
+        elif sys.platform == "darwin":
+            subprocess.run(["open", target], check=False)
+        else:
+            subprocess.run(["xdg-open", target], check=False)
+    except OSError as e:
+        console.print(f"[yellow]无法自动打开 {target}：{e}[/]")
+        return False
+    console.print(f"[green]已自动打开 CSV：{target}[/]")
+    return True

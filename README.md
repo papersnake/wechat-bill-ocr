@@ -11,7 +11,7 @@
 - 🔄 **自动滚动 + 跨屏去重**（时间+金额优先，描述辅助）
 - ⏱️ **灵活日期范围**（`--months` / `--days` / `--today` / 指定起止）
 - 🛑 **Ctrl+C 安全中断**，已抓数据会保存
-- 📊 **CSV（Excel 友好）+ JSON 详细结果**
+- 📊 **CSV（Excel 友好）+ JSON 详细结果**，完成后自动用系统默认程序打开 CSV
 - ⚙️ **配置驱动**（`config.toml`），无硬编码路径
 
 ## 环境要求
@@ -61,6 +61,9 @@ wechat-bill --device 192.168.1.5:5555 --months 2
 
 # 保存每屏截图（调试用）
 wechat-bill --months 1 --save-screenshots
+
+# 生成后不自动打开 CSV（默认会自动打开）
+wechat-bill --months 1 --no-open
 ```
 
 也可以：
@@ -91,14 +94,17 @@ wait_after_scroll = 1.2
 [output]
 dir = "output"
 save_screenshots = false
+open_csv = true        # 完成后自动打开 CSV；也可临时用 --no-open 关闭
 ```
 
 ## 输出
 
 运行结束后在 `output/` 目录生成：
 
-- `wechat_bills_YYYYMMDD_HHMMSS.csv` — Excel 可直接打开
+- `wechat_bills_YYYYMMDD_HHMMSS.csv` — Excel 可直接打开（默认会自动弹出打开）
 - `wechat_bills_YYYYMMDD_HHMMSS.json` — 完整记录 + 汇总
+
+生成后默认用系统默认程序打开 CSV；在配置里设 `open_csv = false`，或运行时加 `--no-open`，即可关闭。
 
 ## 项目结构
 

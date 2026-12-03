@@ -1,5 +1,7 @@
 # -*- coding: utf-8 -*-
 """解析基础规则测试。"""
+from datetime import datetime
+
 from wechat_bill.config import ParseConfig
 from wechat_bill.models import TextBlock
 from wechat_bill.parse import parse_records
@@ -68,6 +70,19 @@ def test_month_title_is_never_used_as_description():
     blocks = [_b("2026年11月", 43, 560, 392, 620)] + _row(700, None, "11月3日20:57", "-15.00")
     (r,), _ = parse_records(blocks, view=VIEW, cfg=ParseConfig())
     assert r.desc == "" and "missing_desc" in r.flags
+
+
+def test_record_month_comes_from_time_not_title_below_it():
+    """回归：滚动后上一月份的行可能位于当前屏幕第一个（更旧）月份标题之上。"""
+    blocks = [
+        _b("12月3日09:00", 251, 780, 552, 831),
+        _b("转账-转给太阳", 245, 700, 740, 766),
+        _b("-160.00", 1050, 704, 1220, 767),
+        _b("2026年11月", 43, 2650, 392, 2710),
+    ]
+    (r,), _ = parse_records(blocks, view=VIEW, cfg=ParseConfig())
+    assert r.dt == datetime(2026, 12, 3, 9, 0)
+    assert r.year_month == (2026, 12)
 
 
 def test_row_missing_description_or_time_is_kept_and_flagged():

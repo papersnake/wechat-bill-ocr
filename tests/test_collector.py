@@ -1,5 +1,7 @@
 # -*- coding: utf-8 -*-
 """收集循环回归测试：用假设备 + 假 OCR，不需要真机和 OCR 引擎。"""
+from datetime import date
+
 import pytest
 from PIL import Image
 
@@ -54,11 +56,17 @@ class FakeOCR:
 def run(monkeypatch):
     monkeypatch.setattr(collector.time, "sleep", lambda s: None)
 
-    def _run(screens, max_scrolls=30):
+    def _run(screens, max_scrolls=30, start_date=None):
         settings = Settings()
         settings.collect.wait_after_scroll = 0
         dev = FakeDevice()
-        records = collect_bills(settings, device=dev, ocr=FakeOCR(dev, screens), max_scrolls=max_scrolls)
+        records = collect_bills(
+            settings,
+            start_date=start_date,
+            device=dev,
+            ocr=FakeOCR(dev, screens),
+            max_scrolls=max_scrolls,
+        )
         return records, dev
 
     return _run
@@ -97,6 +105,33 @@ def test_rows_missing_description_or_time_are_kept_and_flagged(run):
         (-25.5, []),
         (-9.99, ["missing_desc", "missing_time"]),
     ]
+
+
+def test_old_month_title_does_not_stop_before_rows_in_range(run):
+    """回归：较旧月份标题先进入屏幕下方时，不能据此提前停止，否则会漏掉范围内的交易。"""
+    bottom_title = [blk("2026年11月", 43, 2650, 392, 2710)]
+    screens = [
+        bottom_title + row(700, "转账-转给太阳", "12月3日09:02", "-160.00"),
+        bottom_title + row(700, "转账-转给李子", "12月2日18:30", "-80.00"),
+    ]
+    records, dev = run(screens, max_scrolls=6, start_date=date(2026, 12, 1))
+    assert [(r.desc, r.amount) for r in records] == [
+        ("转账-转给太阳", -160.0),
+        ("转账-转给李子", -80.0),
+    ]
+    assert dev.swipes > 1  # 不能在第一屏就因为 11 月标题而停止
+
+
+def test_bottom_row_missing_time_is_deduped_on_next_screen(run):
+    """回归：首屏最后一行读不到时间、描述被截断时，下一屏的完整行不能被重复记账。"""
+    desc1, desc2 = "深圳市顺易通信息科技有限公.", "深圳市顺易通信息科技有限公.."
+    screens = [
+        [blk("2026年12月", 43, 560, 392, 620)] + row(2600, desc1, None, "-6.00"),
+        [blk("2026年12月", 43, 560, 392, 620)] + row(700, desc2, "12月3日03:59", "-6.00"),
+    ]
+    records, dev = run(screens, max_scrolls=6)
+    assert [(r.desc, r.amount, r.flags) for r in records] == [(desc2, -6.0, [])]
+    assert dev.swipes < 6  # 正常判定到底，而不是重复到上限
 
 
 def test_flagged_rows_do_not_repeat_forever_at_end_of_list(run):

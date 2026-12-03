@@ -37,6 +37,7 @@ class CollectConfig(BaseModel):
 class OutputConfig(BaseModel):
     dir: str = "output"
     save_screenshots: bool = False
+    open_csv: bool = True  # 生成后用系统默认程序打开 CSV
 
 
 class Settings(BaseSettings):
@@ -57,12 +58,8 @@ class Settings(BaseSettings):
         """从 TOML 文件加载配置，不存在则用默认值。"""
         path = Path(config_path or "config.toml")
         if not path.exists():
-            # 也尝试 config.example.toml 旁边的默认位置
-            example = Path("config.example.toml")
-            if example.exists():
-                path = example
-            else:
-                return cls()
+            # 示例配置只作为模板，不能悄悄当成生效配置；缺省值已在模型里定义。
+            return cls()
 
         try:
             import tomllib
