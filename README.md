@@ -11,7 +11,7 @@
 - 🔄 **自动滚动 + 跨屏去重**（时间+金额优先，描述辅助）
 - ⏱️ **灵活日期范围**（`--months` / `--days` / `--today` / 指定起止）
 - 🛑 **Ctrl+C 安全中断**，已抓数据会保存
-- 📊 **CSV（Excel 友好）+ JSON 详细结果**
+- 📊 **CSV（Excel 友好）+ JSON 详细结果**，完成后自动用系统默认程序打开 CSV
 - ⚙️ **配置驱动**（`config.toml`），无硬编码路径
 
 ## 环境要求
@@ -29,15 +29,21 @@
 
 按菜单选择「最近 N 个月 / 今天 / 最近 7 天」即可，结果会自动保存在 `output` 文件夹。
 
-首次运行会自动安装依赖，可能需要几分钟。
+首次运行会自动安装依赖，可能需要几分钟。一键脚本会优先用 `uv sync` 按仓库里的 `uv.lock` 精确安装依赖；没有 uv 时回退到 `pip`。
 
 ---
 
 ## 命令行安装（可选）
 
 ```bash
+# 推荐：按 uv.lock 安装/同步到项目 .venv
+uv sync
+
+# 没有 uv 时也可以
 pip install -e .
 ```
+
+依赖版本由 `uv.lock` 锁定。若修改了 `pyproject.toml` 的依赖，请运行 `uv lock` 更新锁文件并提交。
 
 首次运行 RapidOCR 会自动下载模型。
 
@@ -61,6 +67,9 @@ wechat-bill --device 192.168.1.5:5555 --months 2
 
 # 保存每屏截图（调试用）
 wechat-bill --months 1 --save-screenshots
+
+# 生成后不自动打开 CSV（默认会自动打开）
+wechat-bill --months 1 --no-open
 ```
 
 也可以：
@@ -91,14 +100,17 @@ wait_after_scroll = 1.2
 [output]
 dir = "output"
 save_screenshots = false
+open_csv = true        # 完成后自动打开 CSV；也可临时用 --no-open 关闭
 ```
 
 ## 输出
 
 运行结束后在 `output/` 目录生成：
 
-- `wechat_bills_YYYYMMDD_HHMMSS.csv` — Excel 可直接打开
+- `wechat_bills_YYYYMMDD_HHMMSS.csv` — Excel 可直接打开（默认会自动弹出打开）
 - `wechat_bills_YYYYMMDD_HHMMSS.json` — 完整记录 + 汇总
+
+生成后默认用系统默认程序打开 CSV；在配置里设 `open_csv = false`，或运行时加 `--no-open`，即可关闭。
 
 ## 项目结构
 
@@ -118,14 +130,15 @@ src/wechat_bill/
 ## 测试
 
 ```bash
-pip install -e ".[dev]"
-pytest
+uv sync --extra dev
+uv run pytest
 ```
 
 ## 注意事项
 
 - 微信账单页做了 Accessibility 保护，因此采用截图 + OCR 方案。
 - OCR 准确率受屏幕清晰度、滚动位置影响，建议人工抽查结果。
+- 描述或时间没识别成功的记录不会被丢弃，而是保留并在 CSV 的「警告」列（JSON 的 `flags`）标出，请人工核对；这类记录无法可靠去重，可能在相邻两屏里重复出现。
 - 不同手机分辨率 / 微信版本可能需要微调 `config.toml` 中的 `list_top_ratio` 等参数。
 
 ## License

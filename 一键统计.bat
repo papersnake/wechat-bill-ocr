@@ -12,6 +12,18 @@ echo  ========================================
 echo.
 
 set "VENV_PY=.venv\Scripts\python.exe"
+set "PYTHON_CMD="
+
+where uv >nul 2>&1
+if not errorlevel 1 (
+    echo [OK] uv found, syncing dependencies from uv.lock...
+    uv sync
+    if errorlevel 1 (
+        echo [ERROR] uv sync failed
+        pause
+        exit /b 1
+    )
+)
 
 if exist "%VENV_PY%" (
     echo [OK] using .venv
@@ -19,17 +31,15 @@ if exist "%VENV_PY%" (
 ) else (
     python --version >nul 2>&1
     if errorlevel 1 (
-        echo [ERROR] .venv not found, and no system Python.
+        echo [ERROR] no .venv found, and no system Python.
         echo.
-        echo Please run first:
-        echo   uv venv
-        echo   uv pip install -e .
+        echo Please install Python 3.11+ or uv, then retry.
         echo.
         pause
         exit /b 1
     )
-    echo [WARN] .venv not found, using system Python
-    echo Suggest: uv venv ^&^& uv pip install -e .
+    echo [WARN] .venv not available, using system Python
+    echo Suggest: install uv, then run: uv sync
     set "PYTHON_CMD=python"
 )
 
@@ -39,13 +49,8 @@ echo.
 echo Checking install...
 "%PYTHON_CMD%" -c "import wechat_bill" >nul 2>&1
 if errorlevel 1 (
-    echo Installing dependencies...
-    where uv >nul 2>&1
-    if not errorlevel 1 (
-        uv pip install -e .
-    ) else (
-        "%PYTHON_CMD%" -m pip install -e .
-    )
+    echo Installing dependencies with pip...
+    "%PYTHON_CMD%" -m pip install -e .
     if errorlevel 1 (
         echo [ERROR] install failed
         pause
